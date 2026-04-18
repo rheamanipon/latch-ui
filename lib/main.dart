@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:ndef_record/ndef_record.dart';
 import 'package:nfc_manager/nfc_manager.dart';
 import 'package:nfc_manager/nfc_manager_android.dart';
+import 'package:pro_image_editor/pro_image_editor.dart';
 
 void main() {
   runApp(const EPaperNfcApp());
@@ -23,12 +25,136 @@ class EPaperNfcApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      debugShowCheckedModeBanner: false,
       title: 'EPaper NFC Uploader',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0A4B8E)),
-        useMaterial3: true,
+      theme: ThemeData.dark(useMaterial3: true).copyWith(
+        colorScheme: const ColorScheme.dark(
+          brightness: Brightness.dark,
+          primary: Colors.white,
+          onPrimary: Colors.black,
+          secondary: Colors.white,
+          onSecondary: Colors.black,
+          surface: Color(0xFF121212),
+          onSurface: Colors.white,
+          outline: Colors.white24,
+        ),
+        scaffoldBackgroundColor: Colors.black,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: false,
+          titleTextStyle: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 20,
+          ),
+        ),
+        bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+          backgroundColor: Colors.black,
+          selectedItemColor: Colors.white,
+          unselectedItemColor: Colors.white70,
+          elevation: 0,
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: Colors.black,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFF1C1C1C),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Colors.white24),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Colors.white24),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Colors.white),
+          ),
+          labelStyle: const TextStyle(color: Colors.white70),
+          hintStyle: const TextStyle(color: Colors.white30),
+        ),
+        cardColor: const Color(0xFF111111),
+        textTheme: ThemeData.dark().textTheme.apply(
+          bodyColor: Colors.white,
+          displayColor: Colors.white,
+        ),
       ),
-      home: const _AppTabsPage(),
+      home: const AppStartupPage(),
+    );
+  }
+}
+
+class AppStartupPage extends StatefulWidget {
+  const AppStartupPage({super.key});
+
+  @override
+  State<AppStartupPage> createState() => _AppStartupPageState();
+}
+
+class _AppStartupPageState extends State<AppStartupPage> {
+  @override
+  void initState() {
+    super.initState();
+    _beginStartupSequence();
+  }
+
+  Future<void> _beginStartupSequence() async {
+    await Future.delayed(const Duration(milliseconds: 2800));
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 650),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const _AppTabsPage(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(body: SplashScreen());
+  }
+}
+
+class SplashScreen extends StatelessWidget {
+  const SplashScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: Colors.black,
+      alignment: Alignment.center,
+      child: Center(
+        child: Image.asset('assets/LOGO.png', width: 220, fit: BoxFit.contain),
+      ),
+    );
+  }
+}
+
+class LoadingScreen extends StatelessWidget {
+  const LoadingScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: Colors.black,
+      alignment: Alignment.center,
+      child: Center(
+        child: Image.asset('assets/LOGO.png', width: 200, fit: BoxFit.contain),
+      ),
     );
   }
 }
@@ -43,10 +169,7 @@ class _AppTabsPage extends StatefulWidget {
 class _AppTabsPageState extends State<_AppTabsPage> {
   int _selectedIndex = 0;
 
-  static const List<Widget> _pages = <Widget>[
-    UploaderPage(),
-    TraccarMapPage(),
-  ];
+  static const List<Widget> _pages = <Widget>[UploaderPage(), TraccarMapPage()];
 
   @override
   Widget build(BuildContext context) {
@@ -64,10 +187,7 @@ class _AppTabsPageState extends State<_AppTabsPage> {
             icon: Icon(Icons.nfc_outlined),
             label: 'E-Paper',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.map_outlined),
-            label: 'Map',
-          ),
+          NavigationDestination(icon: Icon(Icons.map_outlined), label: 'Map'),
         ],
       ),
     );
@@ -126,7 +246,8 @@ class _TraccarMapPageState extends State<TraccarMapPage> {
       if (row is! Map<String, dynamic>) {
         continue;
       }
-      final DateTime? candidateTime = _parseTraccarTime(row['fixTime']) ??
+      final DateTime? candidateTime =
+          _parseTraccarTime(row['fixTime']) ??
           _parseTraccarTime(row['deviceTime']) ??
           _parseTraccarTime(row['serverTime']);
       if (winner == null) {
@@ -154,16 +275,17 @@ class _TraccarMapPageState extends State<TraccarMapPage> {
       return numericId;
     }
 
-    final Uri devicesUri = Uri.parse('$normalizedBase/api/devices').replace(
-      queryParameters: const <String, String>{'all': 'true'},
-    );
-    final http.Response devicesResponse = await http.get(
-      devicesUri,
-      headers: headers,
-    ).timeout(const Duration(seconds: 20));
+    final Uri devicesUri = Uri.parse(
+      '$normalizedBase/api/devices',
+    ).replace(queryParameters: const <String, String>{'all': 'true'});
+    final http.Response devicesResponse = await http
+        .get(devicesUri, headers: headers)
+        .timeout(const Duration(seconds: 20));
 
     if (devicesResponse.statusCode != 200) {
-      throw StateError('Failed to read devices list: HTTP ${devicesResponse.statusCode}');
+      throw StateError(
+        'Failed to read devices list: HTTP ${devicesResponse.statusCode}',
+      );
     }
 
     final dynamic decoded = jsonDecode(devicesResponse.body);
@@ -176,7 +298,9 @@ class _TraccarMapPageState extends State<TraccarMapPage> {
       if (row is! Map<String, dynamic>) {
         continue;
       }
-      final String identifier = (row['uniqueId'] ?? '').toString().toLowerCase();
+      final String identifier = (row['uniqueId'] ?? '')
+          .toString()
+          .toLowerCase();
       final String name = (row['name'] ?? '').toString().toLowerCase();
       if (identifier == q || name == q) {
         final dynamic id = row['id'];
@@ -195,9 +319,13 @@ class _TraccarMapPageState extends State<TraccarMapPage> {
     final String password = _passwordController.text;
     final String deviceInput = _deviceIdController.text.trim();
 
-    if (baseUrl.isEmpty || username.isEmpty || password.isEmpty || deviceInput.isEmpty) {
+    if (baseUrl.isEmpty ||
+        username.isEmpty ||
+        password.isEmpty ||
+        deviceInput.isEmpty) {
       setState(() {
-        _status = 'Complete server URL, username, password, and device ID or identifier.';
+        _status =
+            'Complete server URL, username, password, and device ID or identifier.';
       });
       return;
     }
@@ -211,7 +339,9 @@ class _TraccarMapPageState extends State<TraccarMapPage> {
       final String normalizedBase = baseUrl.endsWith('/')
           ? baseUrl.substring(0, baseUrl.length - 1)
           : baseUrl;
-      final String basicToken = base64Encode(utf8.encode('$username:$password'));
+      final String basicToken = base64Encode(
+        utf8.encode('$username:$password'),
+      );
       final Map<String, String> headers = <String, String>{
         'Authorization': 'Basic $basicToken',
         'Accept': 'application/json',
@@ -222,17 +352,18 @@ class _TraccarMapPageState extends State<TraccarMapPage> {
         headers,
       );
       if (deviceId == null) {
-        throw StateError('Device "$deviceInput" not found. Use ID, name, or identifier.');
+        throw StateError(
+          'Device "$deviceInput" not found. Use ID, name, or identifier.',
+        );
       }
 
       final Uri uri = Uri.parse('$normalizedBase/api/positions').replace(
         queryParameters: <String, String>{'deviceId': deviceId.toString()},
       );
 
-      final http.Response response = await http.get(
-        uri,
-        headers: headers,
-      ).timeout(const Duration(seconds: 20));
+      final http.Response response = await http
+          .get(uri, headers: headers)
+          .timeout(const Duration(seconds: 20));
 
       if (response.statusCode != 200) {
         throw StateError('Traccar API error: HTTP ${response.statusCode}');
@@ -264,7 +395,8 @@ class _TraccarMapPageState extends State<TraccarMapPage> {
       }
 
       final LatLng point = LatLng(latNum.toDouble(), lonNum.toDouble());
-      final DateTime? fixTime = _parseTraccarTime(latest['fixTime']) ??
+      final DateTime? fixTime =
+          _parseTraccarTime(latest['fixTime']) ??
           _parseTraccarTime(latest['deviceTime']) ??
           _parseTraccarTime(latest['serverTime']);
 
@@ -298,13 +430,22 @@ class _TraccarMapPageState extends State<TraccarMapPage> {
     final LatLng center = _latestPoint ?? const LatLng(14.5995, 120.9842);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Traccar Map'),
-      ),
+      appBar: AppBar(title: const Text('LATCH')),
       body: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           children: <Widget>[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Traccar Map',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
@@ -313,7 +454,8 @@ class _TraccarMapPageState extends State<TraccarMapPage> {
                   options: MapOptions(initialCenter: center, initialZoom: 13),
                   children: <Widget>[
                     TileLayer(
-                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                       userAgentPackageName: 'com.example.latch',
                     ),
                     if (_latestPoint != null)
@@ -335,7 +477,7 @@ class _TraccarMapPageState extends State<TraccarMapPage> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Card(
               child: ExpansionTile(
                 initiallyExpanded: false,
@@ -345,10 +487,14 @@ class _TraccarMapPageState extends State<TraccarMapPage> {
                   });
                 },
                 title: const Text('Connection Settings'),
-                subtitle: Text(_showControls ? 'Tap to hide fields' : 'Tap to edit server/login/device'),
+                subtitle: Text(
+                  _showControls
+                      ? 'Tap to hide fields'
+                      : 'Tap to edit server/login/device',
+                ),
                 children: <Widget>[
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                     child: Column(
                       children: <Widget>[
                         TextField(
@@ -362,13 +508,17 @@ class _TraccarMapPageState extends State<TraccarMapPage> {
                         const SizedBox(height: 8),
                         TextField(
                           controller: _usernameController,
-                          decoration: const InputDecoration(labelText: 'Username'),
+                          decoration: const InputDecoration(
+                            labelText: 'Username',
+                          ),
                         ),
                         const SizedBox(height: 8),
                         TextField(
                           controller: _passwordController,
                           obscureText: true,
-                          decoration: const InputDecoration(labelText: 'Password'),
+                          decoration: const InputDecoration(
+                            labelText: 'Password',
+                          ),
                         ),
                         const SizedBox(height: 8),
                         TextField(
@@ -457,8 +607,9 @@ class _UploaderPageState extends State<UploaderPage> {
   final TextEditingController _initCommandsController = TextEditingController(
     text: '',
   );
-  final TextEditingController _chunkPrefixController =
-      TextEditingController(text: '00D60000');
+  final TextEditingController _chunkPrefixController = TextEditingController(
+    text: '00D60000',
+  );
   final TextEditingController _finalCommandsController = TextEditingController(
     text: '',
   );
@@ -467,48 +618,57 @@ class _UploaderPageState extends State<UploaderPage> {
   );
   final TextEditingController _probeCommandsController = TextEditingController(
     text:
-      '00A4040007D2760000850101\n00A4000C02E103\n00B000000F\n00A4000C02E104\n00B0000002',
+        '00A4040007D2760000850101\n00A4000C02E103\n00B000000F\n00A4000C02E104\n00B0000002',
   );
-  final TextEditingController _refreshSequencesController =
-      TextEditingController(
-        text:
-            '00A4040007D2760000850101\n00A4000C02E103\n00B000000F\n\n00A4040007D2760000850101\n00A4000C02E104\n00B0000002\n\n00A4040007D2760000850101\n00A4000C02E104\n00B000000F',
-      );
-  final TextEditingController _refreshRepeatController =
-      TextEditingController(text: '2');
-  final TextEditingController _refreshDelayMsController =
-      TextEditingController(text: '250');
-    final TextEditingController _apduPacingMsController =
+  final TextEditingController
+  _refreshSequencesController = TextEditingController(
+    text:
+        '00A4040007D2760000850101\n00A4000C02E103\n00B000000F\n\n00A4040007D2760000850101\n00A4000C02E104\n00B0000002\n\n00A4040007D2760000850101\n00A4000C02E104\n00B000000F',
+  );
+  final TextEditingController _refreshRepeatController = TextEditingController(
+    text: '2',
+  );
+  final TextEditingController _refreshDelayMsController = TextEditingController(
+    text: '250',
+  );
+  final TextEditingController _apduPacingMsController = TextEditingController(
+    text: '0',
+  );
+  final TextEditingController _postWriteSettleMsController =
       TextEditingController(text: '0');
-    final TextEditingController _postWriteSettleMsController =
+  final TextEditingController _f0PlaneController = TextEditingController(
+    text: '00',
+  );
+  final TextEditingController _f0FixedBlockCountController =
       TextEditingController(text: '0');
-    final TextEditingController _f0PlaneController =
-      TextEditingController(text: '00');
-    final TextEditingController _f0FixedBlockCountController =
-        TextEditingController(text: '0');
-    final TextEditingController _f0StartBlockController =
-        TextEditingController(text: '0');
-    final TextEditingController _isoDepTimeoutMsController =
-        TextEditingController(text: '50000');
-    final TextEditingController _codeWhiteController =
-      TextEditingController(text: '0');
-    final TextEditingController _codeBlackController =
-      TextEditingController(text: '3');
-    final TextEditingController _codeRedController =
-      TextEditingController(text: '2');
-    final TextEditingController _codeYellowController =
-      TextEditingController(text: '1');
+  final TextEditingController _f0StartBlockController = TextEditingController(
+    text: '0',
+  );
+  final TextEditingController _isoDepTimeoutMsController =
+      TextEditingController(text: '50000');
+  final TextEditingController _codeWhiteController = TextEditingController(
+    text: '0',
+  );
+  final TextEditingController _codeBlackController = TextEditingController(
+    text: '3',
+  );
+  final TextEditingController _codeRedController = TextEditingController(
+    text: '2',
+  );
+  final TextEditingController _codeYellowController = TextEditingController(
+    text: '1',
+  );
 
   Uint8List? _originalBytes;
   Uint8List? _previewPngBytes;
   Uint8List? _packedFrameBytes;
   Uint8List? _packedFramePlane1Bytes;
 
-  bool _invert = false;
+  final bool _invert = false;
   bool _dither = true;
   bool _fitToTagCapacity = true;
   bool _type4NlenFraming = false;
-  double _threshold = 128;
+  final double _threshold = 128;
   bool _busy = false;
   String _status = 'Pick an image to begin.';
   NfcWriteMode _mode = NfcWriteMode.isoDepRaw;
@@ -533,7 +693,7 @@ class _UploaderPageState extends State<UploaderPage> {
   bool _mirrorX = false;
   bool _mirrorY = false;
   _RotationMode _rotationMode = _RotationMode.deg0;
-  _PreviewMode _previewMode = _PreviewMode.panel;
+  final _PreviewMode _previewMode = _PreviewMode.panel;
   String _vendorFramePreview = '';
   final List<_LogEntry> _nfcLogs = <_LogEntry>[];
   int _frameWidth = targetWidth;
@@ -603,8 +763,8 @@ class _UploaderPageState extends State<UploaderPage> {
   }
 
   Future<void> _runProbe() async {
-    final NfcAvailability availability =
-        await NfcManager.instance.checkAvailability();
+    final NfcAvailability availability = await NfcManager.instance
+        .checkAvailability();
     if (availability != NfcAvailability.enabled) {
       setState(() {
         _status = 'NFC is not available on this device.';
@@ -613,8 +773,9 @@ class _UploaderPageState extends State<UploaderPage> {
       return;
     }
 
-    final List<Uint8List> probeCommands =
-        _parseHexCommands(_probeCommandsController.text);
+    final List<Uint8List> probeCommands = _parseHexCommands(
+      _probeCommandsController.text,
+    );
     if (probeCommands.isEmpty) {
       setState(() {
         _status = 'No probe commands configured.';
@@ -681,24 +842,138 @@ class _UploaderPageState extends State<UploaderPage> {
     }
 
     final Uint8List bytes = await file.readAsBytes();
+    if (!mounted) {
+      return;
+    }
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Preview image'),
+          content: SizedBox(
+            width: 320,
+            child: AspectRatio(
+              aspectRatio: 3 / 4,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.memory(bytes, fit: BoxFit.contain),
+              ),
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Use this image'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) {
+      return;
+    }
+
     setState(() {
       _originalBytes = bytes;
       _status = 'Image selected. Processing...';
     });
 
-    _rebuildImagePipeline();
+    await _rebuildImagePipeline();
   }
 
-  void _rebuildImagePipeline() {
+  Future<void> _openPhotoEditor() async {
+    final Uint8List? src = _originalBytes;
+    if (src == null || _busy) {
+      return;
+    }
+
+    final Uint8List? edited = await Navigator.of(context).push<Uint8List>(
+      MaterialPageRoute(
+        builder: (BuildContext context) => EpaperPhotoEditorPage(
+          sourceBytes: src,
+          targetWidth: targetWidth,
+          targetHeight: targetHeight,
+        ),
+      ),
+    );
+
+    if (edited == null || !mounted) {
+      return;
+    }
+
+    final Uint8List? normalized = await _normalizeToEpaperResolution(edited);
+    if (normalized == null) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _status = 'Edited image failed to decode. Try a different image.';
+      });
+      return;
+    }
+
+    setState(() {
+      _originalBytes = normalized;
+      _status =
+          'Edited image applied (${targetWidth}x$targetHeight). Processing...';
+    });
+    await _rebuildImagePipeline();
+  }
+
+  Future<Uint8List?> _normalizeToEpaperResolution(Uint8List bytes) async {
+    final img.Image? decoded = await _decodeSourceImage(bytes);
+    if (decoded == null) {
+      return null;
+    }
+    final img.Image normalized = _resizeToCover(decoded, targetWidth, targetHeight);
+    return Uint8List.fromList(img.encodePng(normalized));
+  }
+
+  Future<img.Image?> _decodeSourceImage(Uint8List src) async {
+    final img.Image? decoded = img.decodeImage(src);
+    if (decoded != null) {
+      return decoded;
+    }
+
+    try {
+      final ui.Codec codec = await ui.instantiateImageCodec(src);
+      final ui.FrameInfo frame = await codec.getNextFrame();
+      final ui.Image image = frame.image;
+      final ByteData? byteData = await image.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      );
+      if (byteData == null) {
+        return null;
+      }
+
+      return img.Image.fromBytes(
+        width: image.width,
+        height: image.height,
+        bytes: byteData.buffer,
+        numChannels: 4,
+        order: img.ChannelOrder.rgba,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _rebuildImagePipeline() async {
     final Uint8List? src = _originalBytes;
     if (src == null) {
       return;
     }
 
-    final img.Image? decoded = img.decodeImage(src);
+    final img.Image? decoded = await _decodeSourceImage(src);
     if (decoded == null) {
       setState(() {
-        _status = 'Failed to decode image.';
+        _status = 'Failed to decode image. Please choose a different file.';
       });
       return;
     }
@@ -706,7 +981,8 @@ class _UploaderPageState extends State<UploaderPage> {
     final int processW = _fitToTagCapacity ? fitWidth : targetWidth;
     final int processH = _fitToTagCapacity ? fitHeight : targetHeight;
     final bool swapWh =
-        _rotationMode == _RotationMode.deg90 || _rotationMode == _RotationMode.deg270;
+        _rotationMode == _RotationMode.deg90 ||
+        _rotationMode == _RotationMode.deg270;
 
     final bool strictApkClone = _isStrictApkCloneActive();
 
@@ -715,11 +991,11 @@ class _UploaderPageState extends State<UploaderPage> {
       swapWh ? processH : processW,
       swapWh ? processW : processH,
       interpolation:
-        (_useApkColorMapping &&
-            !_fitToTagCapacity &&
-            (strictApkClone || _apkPixelizedResize))
-              ? img.Interpolation.nearest
-              : img.Interpolation.cubic,
+          (_useApkColorMapping &&
+              !_fitToTagCapacity &&
+              (strictApkClone || _apkPixelizedResize))
+          ? img.Interpolation.nearest
+          : img.Interpolation.cubic,
     );
 
     switch (_rotationMode) {
@@ -743,24 +1019,36 @@ class _UploaderPageState extends State<UploaderPage> {
     final _PreparedFrame prepared = _useApkColorMapping && !_fitToTagCapacity
         ? _prepareApkColorFrame(
             working,
-        threshold: strictApkClone ? 128 : _threshold,
-        dither: strictApkClone ? true : _dither,
-        scanMode: strictApkClone ? _ApkScanMode.horizontal : _apkScanMode,
+            threshold: strictApkClone ? 128 : _threshold,
+            dither: strictApkClone ? true : _dither,
+            scanMode: strictApkClone ? _ApkScanMode.horizontal : _apkScanMode,
             accentColor: _accentColor,
             pipeline: _apkColorPipeline,
-        photoPreserve: strictApkClone ? false : _photoPreserveQuantization,
-        codeWhite: strictApkClone
-          ? 1
-          : (int.tryParse(_codeWhiteController.text.trim()) ?? 0).clamp(0, 3),
-        codeBlack: strictApkClone
-          ? 0
-          : (int.tryParse(_codeBlackController.text.trim()) ?? 3).clamp(0, 3),
-        codeRed: strictApkClone
-          ? 3
-          : (int.tryParse(_codeRedController.text.trim()) ?? 2).clamp(0, 3),
-        codeYellow: strictApkClone
-          ? 2
-          : (int.tryParse(_codeYellowController.text.trim()) ?? 1).clamp(0, 3),
+            photoPreserve: strictApkClone ? false : _photoPreserveQuantization,
+            codeWhite: strictApkClone
+                ? 1
+                : (int.tryParse(_codeWhiteController.text.trim()) ?? 0).clamp(
+                    0,
+                    3,
+                  ),
+            codeBlack: strictApkClone
+                ? 0
+                : (int.tryParse(_codeBlackController.text.trim()) ?? 3).clamp(
+                    0,
+                    3,
+                  ),
+            codeRed: strictApkClone
+                ? 3
+                : (int.tryParse(_codeRedController.text.trim()) ?? 2).clamp(
+                    0,
+                    3,
+                  ),
+            codeYellow: strictApkClone
+                ? 2
+                : (int.tryParse(_codeYellowController.text.trim()) ?? 1).clamp(
+                    0,
+                    3,
+                  ),
           )
         : _prepareMonochromeFrame(
             working,
@@ -771,28 +1059,34 @@ class _UploaderPageState extends State<UploaderPage> {
             lsbFirst: _packLsbFirst,
           );
 
-    final Uint8List sourcePreviewPng = Uint8List.fromList(img.encodePng(working));
+    final Uint8List sourcePreviewPng = Uint8List.fromList(
+      img.encodePng(working),
+    );
     final bool isApkColorPath = _useApkColorMapping && !_fitToTagCapacity;
     final Uint8List selectedPreviewPng = isApkColorPath
-        ? (_previewMode == _PreviewMode.source ? sourcePreviewPng : prepared.previewPng)
+        ? (_previewMode == _PreviewMode.source
+              ? sourcePreviewPng
+              : prepared.previewPng)
         : prepared.previewPng;
 
     setState(() {
       _previewPngBytes = selectedPreviewPng;
       _packedFrameBytes = prepared.packed;
-        _packedFramePlane1Bytes = prepared.packedPlane1;
+      _packedFramePlane1Bytes = prepared.packedPlane1;
       _frameWidth = processW;
       _frameHeight = processH;
-      _status =
-          prepared.packedPlane1 == null
-            ? 'Ready: ${prepared.packed.length} bytes (${processW}x$processH, 1-bit).'
-              : 'Ready: plane0=${prepared.packed.length}B plane1=${prepared.packedPlane1!.length}B (${processW}x$processH, APK ${_apkColorPipeline == _ApkColorPipeline.fourColorPacked ? '4-color packed' : 'dual-plane'}).';
+      _status = prepared.packedPlane1 == null
+          ? 'Ready: ${prepared.packed.length} bytes (${processW}x$processH, 1-bit).'
+          : 'Ready: plane0=${prepared.packed.length}B plane1=${prepared.packedPlane1!.length}B (${processW}x$processH, APK ${_apkColorPipeline == _ApkColorPipeline.fourColorPacked ? '4-color packed' : 'dual-plane'}).';
     });
   }
 
   void _applyZ1QuickPreset() {
     _applyApkExactFlowPreset();
-    _appendLog('Loaded Z1 quick preset alias -> APK exact flow.', level: _LogLevel.info);
+    _appendLog(
+      'Loaded Z1 quick preset alias -> APK exact flow.',
+      level: _LogLevel.info,
+    );
   }
 
   int _vendorCrc(List<int> bytes) {
@@ -904,10 +1198,14 @@ class _UploaderPageState extends State<UploaderPage> {
     ];
 
     for (int ins = 0xC0; ins <= 0xCF; ins++) {
-      commands.add('00${ins.toRadixString(16).padLeft(2, '0').toUpperCase()}000000');
+      commands.add(
+        '00${ins.toRadixString(16).padLeft(2, '0').toUpperCase()}000000',
+      );
     }
     for (int ins = 0xD0; ins <= 0xDF; ins++) {
-      commands.add('00${ins.toRadixString(16).padLeft(2, '0').toUpperCase()}000000');
+      commands.add(
+        '00${ins.toRadixString(16).padLeft(2, '0').toUpperCase()}000000',
+      );
     }
 
     setState(() {
@@ -917,8 +1215,8 @@ class _UploaderPageState extends State<UploaderPage> {
       _probeCommandsController.text = commands.join('\n');
       _refreshSequencesController.text =
           '00D1000000\n\n00D2000000\n\n00D3000000\n\n00D4000000';
-        _apduPacingMsController.text = '80';
-        _postWriteSettleMsController.text = '800';
+      _apduPacingMsController.text = '80';
+      _postWriteSettleMsController.text = '800';
       _status =
           'INS sweep preset loaded (00C0..00CF + 00D0..00DF). Run APDU Probe and share non-6E00 hits.';
     });
@@ -986,11 +1284,13 @@ class _UploaderPageState extends State<UploaderPage> {
 
     final List<String> groups = <String>[];
     for (final int p1 in p1Values) {
-      groups.add(<String>[
-        _buildNoDataApdu(0xD5, p1, 0x00),
-        _buildNoDataApdu(0xD6, p1, 0x00),
-        '00D1000000',
-      ].join('\n'));
+      groups.add(
+        <String>[
+          _buildNoDataApdu(0xD5, p1, 0x00),
+          _buildNoDataApdu(0xD6, p1, 0x00),
+          '00D1000000',
+        ].join('\n'),
+      );
     }
 
     setState(() {
@@ -1065,7 +1365,6 @@ class _UploaderPageState extends State<UploaderPage> {
       _apduPacingMsController.text = '0';
       _postWriteSettleMsController.text = '0';
       _isoDepTimeoutMsController.text = '50000';
-
     });
 
     // Rebuild image with new preset flags
@@ -1152,14 +1451,20 @@ class _UploaderPageState extends State<UploaderPage> {
         );
       } catch (e) {
         if (_isLikelyTagLostError(e)) {
-          _appendLog('F0DE: tag lost during poll (treating as success).', level: _LogLevel.warning);
+          _appendLog(
+            'F0DE: tag lost during poll (treating as success).',
+            level: _LogLevel.warning,
+          );
           return true;
         }
         rethrow;
       }
       final String pollHex = _responseHex(poll);
       if (pollHex == '009000' || pollHex == '019000') {
-        _appendLog('F0DE poll success: $pollHex after $i attempts', level: _LogLevel.success);
+        _appendLog(
+          'F0DE poll success: $pollHex after $i attempts',
+          level: _LogLevel.success,
+        );
         return true;
       }
       if (pollHex == '698A') {
@@ -1172,7 +1477,10 @@ class _UploaderPageState extends State<UploaderPage> {
       }
       if (pollHex == '68C6') {
         if (!firstBranchUsed) {
-          _appendLog('F0DE got 68C6: retrying F0D4 with first branch.', level: _LogLevel.warning);
+          _appendLog(
+            'F0DE got 68C6: retrying F0D4 with first branch.',
+            level: _LogLevel.warning,
+          );
           return _apkExactRefreshTrigger(
             isoDep,
             refreshIndex: refreshIndex,
@@ -1181,7 +1489,10 @@ class _UploaderPageState extends State<UploaderPage> {
           );
         }
         if (!variantMode85Used) {
-          _appendLog('F0DE got 68C6: retrying F0D4 with mode 85.', level: _LogLevel.warning);
+          _appendLog(
+            'F0DE got 68C6: retrying F0D4 with mode 85.',
+            level: _LogLevel.warning,
+          );
           return _apkExactRefreshTrigger(
             isoDep,
             refreshIndex: refreshIndex,
@@ -1220,12 +1531,16 @@ class _UploaderPageState extends State<UploaderPage> {
         triggerResp = await _sendApdu(
           isoDep,
           triggerCmd,
-          label: 'apk exact trigger mode=0x${mode.toRadixString(16).toUpperCase()}',
+          label:
+              'apk exact trigger mode=0x${mode.toRadixString(16).toUpperCase()}',
           failOnStatus: false,
         );
       } catch (e) {
         if (_isLikelyTagLostError(e)) {
-          _appendLog('F0D4 trigger: tag lost (likely refresh started).', level: _LogLevel.warning);
+          _appendLog(
+            'F0D4 trigger: tag lost (likely refresh started).',
+            level: _LogLevel.warning,
+          );
           return true;
         }
         rethrow;
@@ -1237,7 +1552,10 @@ class _UploaderPageState extends State<UploaderPage> {
         return true;
       }
       if (triggerHex == '009000' || triggerHex == '9000') {
-        _appendLog('F0D4 accepted (009000/9000), starting poll...', level: _LogLevel.info);
+        _appendLog(
+          'F0D4 accepted (009000/9000), starting poll...',
+          level: _LogLevel.info,
+        );
         return _apkExactRefreshPoll(
           isoDep,
           refreshIndex: refreshIndex,
@@ -1252,15 +1570,24 @@ class _UploaderPageState extends State<UploaderPage> {
       if (triggerHex == '6986') {
         if (retries6986 > 0) {
           retries6986--;
-          _appendLog('F0D4 got 6986, retrying ($retries6986 left).', level: _LogLevel.warning);
+          _appendLog(
+            'F0D4 got 6986, retrying ($retries6986 left).',
+            level: _LogLevel.warning,
+          );
           continue;
         }
-        _appendLog('F0D4 failed: repeated 6986 (out of retries).', level: _LogLevel.error);
+        _appendLog(
+          'F0D4 failed: repeated 6986 (out of retries).',
+          level: _LogLevel.error,
+        );
         return false;
       }
       if (triggerHex == '68C6') {
         if (!firstBranchUsed) {
-          _appendLog('F0D4 got 68C6: retry with first branch.', level: _LogLevel.warning);
+          _appendLog(
+            'F0D4 got 68C6: retry with first branch.',
+            level: _LogLevel.warning,
+          );
           return _apkExactRefreshTrigger(
             isoDep,
             refreshIndex: refreshIndex,
@@ -1269,7 +1596,10 @@ class _UploaderPageState extends State<UploaderPage> {
           );
         }
         if (!variantMode85Used) {
-          _appendLog('F0D4 got 68C6: retry with mode 85.', level: _LogLevel.warning);
+          _appendLog(
+            'F0D4 got 68C6: retry with mode 85.',
+            level: _LogLevel.warning,
+          );
           return _apkExactRefreshTrigger(
             isoDep,
             refreshIndex: refreshIndex,
@@ -1295,11 +1625,19 @@ class _UploaderPageState extends State<UploaderPage> {
         failOnStatus: false,
       );
       final String fallbackHex = _responseHex(fallbackResp);
-      if (fallbackHex == '9000' || fallbackHex == '009000' || fallbackHex == '019000') {
-        _appendLog('F0D4 fallback success: $fallbackHex', level: _LogLevel.success);
+      if (fallbackHex == '9000' ||
+          fallbackHex == '009000' ||
+          fallbackHex == '019000') {
+        _appendLog(
+          'F0D4 fallback success: $fallbackHex',
+          level: _LogLevel.success,
+        );
         return true;
       }
-      _appendLog('F0D4 unknown response: $triggerHex (fallback=$fallbackHex). Treating as error.', level: _LogLevel.error);
+      _appendLog(
+        'F0D4 unknown response: $triggerHex (fallback=$fallbackHex). Treating as error.',
+        level: _LogLevel.error,
+      );
       return false;
     }
   }
@@ -1311,7 +1649,10 @@ class _UploaderPageState extends State<UploaderPage> {
   }) async {
     final int safeAttempts = attempts < 1 ? 1 : attempts;
     for (int attempt = 1; attempt <= safeAttempts; attempt++) {
-      _appendLog('APK refresh attempt $attempt/$safeAttempts', level: _LogLevel.info);
+      _appendLog(
+        'APK refresh attempt $attempt/$safeAttempts',
+        level: _LogLevel.info,
+      );
 
       final bool ok = await _apkExactRefreshTrigger(
         isoDep,
@@ -1333,8 +1674,8 @@ class _UploaderPageState extends State<UploaderPage> {
   }
 
   Future<void> _runApkRefreshFlow() async {
-    final NfcAvailability availability =
-        await NfcManager.instance.checkAvailability();
+    final NfcAvailability availability = await NfcManager.instance
+        .checkAvailability();
     if (availability != NfcAvailability.enabled) {
       setState(() {
         _status = 'NFC is not available on this device.';
@@ -1361,12 +1702,27 @@ class _UploaderPageState extends State<UploaderPage> {
 
           await _sendApdu(
             isoDep,
-            Uint8List.fromList(<int>[0x00, 0xA4, 0x04, 0x00, 0x07, 0xD2, 0x76, 0x00, 0x00, 0x85, 0x01, 0x01]),
+            Uint8List.fromList(<int>[
+              0x00,
+              0xA4,
+              0x04,
+              0x00,
+              0x07,
+              0xD2,
+              0x76,
+              0x00,
+              0x00,
+              0x85,
+              0x01,
+              0x01,
+            ]),
             label: 'apk flow select aid',
             failOnStatus: false,
           );
-          final int attempts = int.tryParse(_refreshRepeatController.text.trim()) ?? 1;
-          final int gapMs = int.tryParse(_refreshDelayMsController.text.trim()) ?? 250;
+          final int attempts =
+              int.tryParse(_refreshRepeatController.text.trim()) ?? 1;
+          final int gapMs =
+              int.tryParse(_refreshDelayMsController.text.trim()) ?? 250;
           final bool ok = await _runApkRefreshWithRetries(
             isoDep,
             attempts: attempts,
@@ -1414,7 +1770,15 @@ class _UploaderPageState extends State<UploaderPage> {
 
     while (payloadOffset < payload.length) {
       final int take = math.min(chunkSize, payload.length - payloadOffset);
-      final List<int> body = <int>[0x7F, 0xF7, 0x05, 0x01, 0x01, 0x01, order & 0xFF];
+      final List<int> body = <int>[
+        0x7F,
+        0xF7,
+        0x05,
+        0x01,
+        0x01,
+        0x01,
+        order & 0xFF,
+      ];
       body.addAll(payload.sublist(payloadOffset, payloadOffset + take));
       if (take < chunkSize) {
         body.addAll(List<int>.filled(chunkSize - take, 0x00));
@@ -1433,7 +1797,8 @@ class _UploaderPageState extends State<UploaderPage> {
     final Uint8List? payload = _packedFrameBytes;
     if (payload == null || payload.isEmpty) {
       setState(() {
-        _status = 'Pick and process an image first before building vendor frames.';
+        _status =
+            'Pick and process an image first before building vendor frames.';
       });
       return;
     }
@@ -1448,7 +1813,9 @@ class _UploaderPageState extends State<UploaderPage> {
     final StringBuffer sb = StringBuffer();
     sb.writeln('Vendor 7FF7 protocol preview');
     sb.writeln('Payload bytes: ${payload.length}');
-    sb.writeln('Data frames: ${dataFrames.length} (each ${dataFrames.first.length} bytes)');
+    sb.writeln(
+      'Data frames: ${dataFrames.length} (each ${dataFrames.first.length} bytes)',
+    );
     sb.writeln('');
     sb.writeln('Command frames:');
     sb.writeln('PARAM   : ${_hex(parameter)}');
@@ -1472,7 +1839,10 @@ class _UploaderPageState extends State<UploaderPage> {
 
   Future<void> _writeTag() async {
     if (_busy) {
-      _appendLog('Write request ignored: another write session is already running.', level: _LogLevel.warning);
+      _appendLog(
+        'Write request ignored: another write session is already running.',
+        level: _LogLevel.warning,
+      );
       return;
     }
 
@@ -1484,8 +1854,8 @@ class _UploaderPageState extends State<UploaderPage> {
       return;
     }
 
-    final NfcAvailability availability =
-        await NfcManager.instance.checkAvailability();
+    final NfcAvailability availability = await NfcManager.instance
+        .checkAvailability();
     if (availability != NfcAvailability.enabled) {
       setState(() {
         _status = 'NFC is not available on this device.';
@@ -1560,8 +1930,10 @@ class _UploaderPageState extends State<UploaderPage> {
             'Tag discovered (attempt $rediscoveryAttempts). Techs: ${androidTag?.techList.join(', ') ?? 'unknown'}',
           );
           final int resolvedResumeBlock =
-              pendingResumeBlock ?? (int.tryParse(_f0StartBlockController.text.trim()) ?? 0);
-          final bool shouldResume = rediscoveryAttempts > 1 &&
+              pendingResumeBlock ??
+              (int.tryParse(_f0StartBlockController.text.trim()) ?? 0);
+          final bool shouldResume =
+              rediscoveryAttempts > 1 &&
               resolvedResumeBlock > 0 &&
               _useF0D2BlockWrite &&
               _autoResumeF0FromLastBlock;
@@ -1593,7 +1965,8 @@ class _UploaderPageState extends State<UploaderPage> {
           });
           _appendLog('Write complete.', level: _LogLevel.success);
         } catch (e) {
-          if (_isRefreshTagLostError(e) && rediscoveryAttempts < maxRediscoveries) {
+          if (_isRefreshTagLostError(e) &&
+              rediscoveryAttempts < maxRediscoveries) {
             pendingRefreshOnly = true;
             _appendLog(
               'Tag lost during refresh stage. Waiting for rediscovery to continue refresh only (attempt $rediscoveryAttempts/$maxRediscoveries).',
@@ -1603,13 +1976,16 @@ class _UploaderPageState extends State<UploaderPage> {
               return;
             }
             setState(() {
-              _status = 'Tag lost during refresh. Reattach to continue refresh...';
+              _status =
+                  'Tag lost during refresh. Reattach to continue refresh...';
             });
             return;
           }
 
           final int? resumeBlock = _extractF0TagLostBlock(e);
-          if (resumeBlock != null && _autoResumeF0FromLastBlock && rediscoveryAttempts < maxRediscoveries) {
+          if (resumeBlock != null &&
+              _autoResumeF0FromLastBlock &&
+              rediscoveryAttempts < maxRediscoveries) {
             pendingResumeBlock = resumeBlock;
             pendingRefreshOnly = false;
             _f0StartBlockController.text = resumeBlock.toString();
@@ -1621,7 +1997,8 @@ class _UploaderPageState extends State<UploaderPage> {
               return;
             }
             setState(() {
-              _status = 'Tag lost at block $resumeBlock. Waiting for reattachment... (attempt $rediscoveryAttempts)';
+              _status =
+                  'Tag lost at block $resumeBlock. Waiting for reattachment... (attempt $rediscoveryAttempts)';
             });
             _appendLog(
               'Tag lost during F0D2 block $resumeBlock. Session listening for tag rediscovery...',
@@ -1635,7 +2012,7 @@ class _UploaderPageState extends State<UploaderPage> {
               level: _LogLevel.error,
             );
           }
-          
+
           await NfcManager.instance.stopSession();
           if (!mounted) {
             return;
@@ -1656,8 +2033,8 @@ class _UploaderPageState extends State<UploaderPage> {
   }
 
   Future<void> _sendFinalCommandsOnly() async {
-    final NfcAvailability availability =
-        await NfcManager.instance.checkAvailability();
+    final NfcAvailability availability = await NfcManager.instance
+        .checkAvailability();
     if (availability != NfcAvailability.enabled) {
       setState(() {
         _status = 'NFC is not available on this device.';
@@ -1666,10 +2043,12 @@ class _UploaderPageState extends State<UploaderPage> {
       return;
     }
 
-    final List<Uint8List> initCommands =
-        _parseHexCommands(_initCommandsController.text);
-    final List<Uint8List> finalCommands =
-        _parseHexCommands(_finalCommandsController.text);
+    final List<Uint8List> initCommands = _parseHexCommands(
+      _initCommandsController.text,
+    );
+    final List<Uint8List> finalCommands = _parseHexCommands(
+      _finalCommandsController.text,
+    );
 
     if (finalCommands.isEmpty) {
       setState(() {
@@ -1734,8 +2113,8 @@ class _UploaderPageState extends State<UploaderPage> {
   }
 
   Future<void> _runRefreshTester() async {
-    final NfcAvailability availability =
-        await NfcManager.instance.checkAvailability();
+    final NfcAvailability availability = await NfcManager.instance
+        .checkAvailability();
     if (availability != NfcAvailability.enabled) {
       setState(() {
         _status = 'NFC is not available on this device.';
@@ -1744,8 +2123,9 @@ class _UploaderPageState extends State<UploaderPage> {
       return;
     }
 
-    final List<List<Uint8List>> groups =
-        _parseCommandGroups(_refreshSequencesController.text);
+    final List<List<Uint8List>> groups = _parseCommandGroups(
+      _refreshSequencesController.text,
+    );
     if (groups.isEmpty) {
       setState(() {
         _status = 'Add at least one refresh sequence group first.';
@@ -1754,7 +2134,8 @@ class _UploaderPageState extends State<UploaderPage> {
     }
 
     final int repeats = int.tryParse(_refreshRepeatController.text.trim()) ?? 2;
-    final int delayMs = int.tryParse(_refreshDelayMsController.text.trim()) ?? 250;
+    final int delayMs =
+        int.tryParse(_refreshDelayMsController.text.trim()) ?? 250;
 
     setState(() {
       _busy = true;
@@ -1855,7 +2236,9 @@ class _UploaderPageState extends State<UploaderPage> {
       );
     }
 
-    _appendLog('NDEF write. maxSize=${ndef.maxSize}, payload=${payload.length}');
+    _appendLog(
+      'NDEF write. maxSize=${ndef.maxSize}, payload=${payload.length}',
+    );
     await ndef.writeNdefMessage(message);
     _appendLog('NDEF write successful.', level: _LogLevel.success);
   }
@@ -1882,10 +2265,12 @@ class _UploaderPageState extends State<UploaderPage> {
       return;
     }
 
-    final List<Uint8List> initCommands =
-        _parseHexCommands(_initCommandsController.text);
-    final List<Uint8List> finalCommands =
-        _parseHexCommands(_finalCommandsController.text);
+    final List<Uint8List> initCommands = _parseHexCommands(
+      _initCommandsController.text,
+    );
+    final List<Uint8List> finalCommands = _parseHexCommands(
+      _finalCommandsController.text,
+    );
 
     final Uint8List chunkPrefix = _tryHex(_chunkPrefixController.text.trim())!;
     final int chunkSize = int.tryParse(_chunkSizeController.text.trim()) ?? 220;
@@ -1896,7 +2281,9 @@ class _UploaderPageState extends State<UploaderPage> {
 
     final int maxTx = await isoDep.getMaxTransceiveLength();
     await _configureIsoDepSession(isoDep);
-    _appendLog('IsoDep connected. maxTx=$maxTx; chunkSize=$chunkSize; prefix=${_hex(chunkPrefix)}');
+    _appendLog(
+      'IsoDep connected. maxTx=$maxTx; chunkSize=$chunkSize; prefix=${_hex(chunkPrefix)}',
+    );
     if (!_autoOffsetP1P2 &&
         chunkPrefix.length >= 2 &&
         chunkPrefix[0] == 0x00 &&
@@ -1956,20 +2343,24 @@ class _UploaderPageState extends State<UploaderPage> {
         );
       }
     } else {
-      _appendLog('Resuming F0D2 write from saved block (skipping init commands).');
+      _appendLog(
+        'Resuming F0D2 write from saved block (skipping init commands).',
+      );
     }
 
     if (_useF0D2BlockWrite) {
       final String planeText = _f0PlaneController.text.trim();
       final int plane = int.tryParse(planeText, radix: 16) ?? 0;
-      final Uint8List effectivePayload = (_useApkColorMapping &&
+      final Uint8List effectivePayload =
+          (_useApkColorMapping &&
               !_fitToTagCapacity &&
               _apkColorPipeline == _ApkColorPipeline.fourColorPacked)
           ? _applyTxTransforms(payload)
           : payload;
-      final List<MapEntry<int, Uint8List>> planePayloads = <MapEntry<int, Uint8List>>[
-        MapEntry<int, Uint8List>(plane, effectivePayload),
-      ];
+      final List<MapEntry<int, Uint8List>> planePayloads =
+          <MapEntry<int, Uint8List>>[
+            MapEntry<int, Uint8List>(plane, effectivePayload),
+          ];
       if (_packedFramePlane1Bytes != null &&
           _useApkColorMapping &&
           !_fitToTagCapacity &&
@@ -1980,20 +2371,27 @@ class _UploaderPageState extends State<UploaderPage> {
       }
       const int blockSize = 250;
       final int startBlockRaw =
-          resumeBlockOverride ?? (int.tryParse(_f0StartBlockController.text.trim()) ?? 0);
+          resumeBlockOverride ??
+          (int.tryParse(_f0StartBlockController.text.trim()) ?? 0);
       _appendLog(
         'F0D2 upload entry: isResume=$isResume, resumeBlockOverride=${resumeBlockOverride ?? -1}, controllerStart=${_f0StartBlockController.text.trim()}, startBlockRaw=$startBlockRaw',
       );
-      for (int planeIndex = 0; planeIndex < planePayloads.length; planeIndex++) {
+      for (
+        int planeIndex = 0;
+        planeIndex < planePayloads.length;
+        planeIndex++
+      ) {
         final int planeId = planePayloads[planeIndex].key;
         final Uint8List planeBytes = planePayloads[planeIndex].value;
         final int payloadBlocks = (planeBytes.length / blockSize).ceil();
-        final int fixedBlocks = int.tryParse(_f0FixedBlockCountController.text.trim()) ?? 0;
+        final int fixedBlocks =
+            int.tryParse(_f0FixedBlockCountController.text.trim()) ?? 0;
         final int blocks = _useF0FixedBlockCount && fixedBlocks > 0
             ? math.max(payloadBlocks, fixedBlocks)
             : payloadBlocks;
-        final int startBlock =
-            planeIndex == 0 ? startBlockRaw.clamp(0, math.max(0, blocks - 1)) : 0;
+        final int startBlock = planeIndex == 0
+            ? startBlockRaw.clamp(0, math.max(0, blocks - 1))
+            : 0;
 
         _appendLog(
           'F0D2 plane ${planeId.toRadixString(16).padLeft(2, '0').toUpperCase()} upload. blocks=$blocks, startBlock=$startBlock, startBlockRaw=$startBlockRaw, planeIndex=$planeIndex',
@@ -2063,15 +2461,20 @@ class _UploaderPageState extends State<UploaderPage> {
       }
 
       if (_autoRunApkRefreshFlow) {
-        final int attempts = int.tryParse(_refreshRepeatController.text.trim()) ?? 1;
-        final int gapMs = int.tryParse(_refreshDelayMsController.text.trim()) ?? 250;
+        final int attempts =
+            int.tryParse(_refreshRepeatController.text.trim()) ?? 1;
+        final int gapMs =
+            int.tryParse(_refreshDelayMsController.text.trim()) ?? 250;
         final bool refreshed = await _runApkRefreshWithRetries(
           isoDep,
           attempts: attempts,
           gapMs: gapMs,
         );
         if (!refreshed) {
-          _appendLog('Auto APK refresh flow ended without success.', level: _LogLevel.warning);
+          _appendLog(
+            'Auto APK refresh flow ended without success.',
+            level: _LogLevel.warning,
+          );
         }
       }
       return;
@@ -2082,7 +2485,10 @@ class _UploaderPageState extends State<UploaderPage> {
     int chunkIndex = 0;
     final int totalChunks = (payload.length / chunkSize).ceil();
     while (payloadOffset < payload.length) {
-      int currentChunkSize = math.min(chunkSize, payload.length - payloadOffset);
+      int currentChunkSize = math.min(
+        chunkSize,
+        payload.length - payloadOffset,
+      );
       bool sent = false;
 
       while (!sent) {
@@ -2140,7 +2546,8 @@ class _UploaderPageState extends State<UploaderPage> {
         continue;
       }
       setState(() {
-        _status = 'Uploading ${((payloadOffset / payload.length) * 100).toStringAsFixed(1)}%';
+        _status =
+            'Uploading ${((payloadOffset / payload.length) * 100).toStringAsFixed(1)}%';
       });
     }
 
@@ -2153,11 +2560,7 @@ class _UploaderPageState extends State<UploaderPage> {
         autoOffsetP1P2: true,
         appendLe: _appendLe,
       );
-      await _sendApdu(
-        isoDep,
-        commitNlen,
-        label: 'nlen commit $nlen',
-      );
+      await _sendApdu(isoDep, commitNlen, label: 'nlen commit $nlen');
     }
 
     for (int i = 0; i < finalCommands.length; i++) {
@@ -2177,12 +2580,10 @@ class _UploaderPageState extends State<UploaderPage> {
 
   Future<void> _writeAsIsoDepApkExact(
     IsoDepAndroid isoDep,
-    Uint8List payload,
-    {
+    Uint8List payload, {
     int? resumeBlockOverride,
     bool refreshOnly = false,
-  }
-  ) async {
+  }) async {
     await _configureIsoDepSession(isoDep);
     final int maxTx = await isoDep.getMaxTransceiveLength();
     final int requestedStartBlock = resumeBlockOverride ?? 0;
@@ -2191,7 +2592,20 @@ class _UploaderPageState extends State<UploaderPage> {
     );
 
     const List<List<int>> initCmds = <List<int>>[
-      <int>[0x00, 0xA4, 0x04, 0x00, 0x07, 0xD2, 0x76, 0x00, 0x00, 0x85, 0x01, 0x01],
+      <int>[
+        0x00,
+        0xA4,
+        0x04,
+        0x00,
+        0x07,
+        0xD2,
+        0x76,
+        0x00,
+        0x00,
+        0x85,
+        0x01,
+        0x01,
+      ],
       <int>[0x00, 0xD1, 0x00, 0x00, 0x00],
       <int>[0xF0, 0xD8, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x0E],
     ];
@@ -2207,8 +2621,13 @@ class _UploaderPageState extends State<UploaderPage> {
     const int plane = 0x00;
     final int blocks = (payload.length / blockSize).ceil();
     if (!refreshOnly) {
-      final int startBlock = requestedStartBlock.clamp(0, math.max(0, blocks - 1));
-      _appendLog('APK exact F0D2 upload start: blocks=$blocks plane=00 startBlock=$startBlock');
+      final int startBlock = requestedStartBlock.clamp(
+        0,
+        math.max(0, blocks - 1),
+      );
+      _appendLog(
+        'APK exact F0D2 upload start: blocks=$blocks plane=00 startBlock=$startBlock',
+      );
       for (int i = startBlock; i < blocks; i++) {
         final int start = i * blockSize;
         final int end = math.min(start + blockSize, payload.length);
@@ -2249,9 +2668,15 @@ class _UploaderPageState extends State<UploaderPage> {
           });
         }
       }
-      _appendLog('APK exact upload complete ($blocks blocks). Starting refresh...', level: _LogLevel.success);
+      _appendLog(
+        'APK exact upload complete ($blocks blocks). Starting refresh...',
+        level: _LogLevel.success,
+      );
     } else {
-      _appendLog('APK exact refresh-only mode active. Skipping F0D2 upload and retrying refresh trigger.', level: _LogLevel.warning);
+      _appendLog(
+        'APK exact refresh-only mode active. Skipping F0D2 upload and retrying refresh trigger.',
+        level: _LogLevel.warning,
+      );
     }
 
     final bool refreshed;
@@ -2272,18 +2697,24 @@ class _UploaderPageState extends State<UploaderPage> {
       }
       rethrow;
     }
-    
+
     if (!mounted) {
       return;
     }
-    
+
     if (!refreshed) {
-      _appendLog('APK exact refresh ended without success status.', level: _LogLevel.error);
+      _appendLog(
+        'APK exact refresh ended without success status.',
+        level: _LogLevel.error,
+      );
       setState(() {
         _status = 'Write completed but refresh may have partial status.';
       });
     } else {
-      _appendLog('APK exact write+refresh complete (full success).', level: _LogLevel.success);
+      _appendLog(
+        'APK exact write+refresh complete (full success).',
+        level: _LogLevel.success,
+      );
       setState(() {
         _status = 'Write complete with full refresh.';
       });
@@ -2303,8 +2734,8 @@ class _UploaderPageState extends State<UploaderPage> {
     final bool isApkF0D2Block = label.contains('apk f0d2 block');
     final bool isApkRefreshTrigger = label.contains('apk exact trigger');
     final int maxTransceiveRetries = isApkF0D2Block
-      ? 2
-      : (isF0D2Block ? 200 : (isApkRefreshTrigger ? 2 : 20));
+        ? 2
+        : (isF0D2Block ? 200 : (isApkRefreshTrigger ? 2 : 20));
     int statusRetries = 0;
     const int maxStatusRetries = 8;
     while (true) {
@@ -2313,12 +2744,13 @@ class _UploaderPageState extends State<UploaderPage> {
         break;
       } on Exception catch (e) {
         final String errText = e.toString();
-        final bool isRecoverable = _isLikelyTagLostError(e) || 
-                                    errText.contains('Call connect() first') ||
-                                    errText.contains('transceive failed');
+        final bool isRecoverable =
+            _isLikelyTagLostError(e) ||
+            errText.contains('Call connect() first') ||
+            errText.contains('transceive failed');
         if (isRecoverable && transceiveRetries < maxTransceiveRetries) {
           transceiveRetries++;
-              final int waitMs = (isApkRefreshTrigger || isApkF0D2Block)
+          final int waitMs = (isApkRefreshTrigger || isApkF0D2Block)
               ? 300
               : _tagLostRetryDelayMs(label, transceiveRetries);
           _appendLog(
@@ -2329,7 +2761,10 @@ class _UploaderPageState extends State<UploaderPage> {
           await _configureIsoDepSession(isoDep);
           continue;
         }
-        _appendLog('APDU <- $label | transceive failed (final): $e', level: _LogLevel.error);
+        _appendLog(
+          'APDU <- $label | transceive failed (final): $e',
+          level: _LogLevel.error,
+        );
         rethrow;
       }
     }
@@ -2342,13 +2777,18 @@ class _UploaderPageState extends State<UploaderPage> {
 
       final int sw1 = response[response.length - 2];
       final int sw2 = response[response.length - 1];
-      final Uint8List data =
-          response.length > 2 ? response.sublist(0, response.length - 2) : Uint8List(0);
+      final Uint8List data = response.length > 2
+          ? response.sublist(0, response.length - 2)
+          : Uint8List(0);
       final String sw =
           '${sw1.toRadixString(16).padLeft(2, '0').toUpperCase()}${sw2.toRadixString(16).padLeft(2, '0').toUpperCase()}';
-      final bool ok = (sw1 == 0x90 && sw2 == 0x00) || (sw1 == 0x91 && sw2 == 0x00);
+      final bool ok =
+          (sw1 == 0x90 && sw2 == 0x00) || (sw1 == 0x91 && sw2 == 0x00);
 
-      if (!ok && sw1 == 0x65 && sw2 == 0x02 && statusRetries < maxStatusRetries) {
+      if (!ok &&
+          sw1 == 0x65 &&
+          sw2 == 0x02 &&
+          statusRetries < maxStatusRetries) {
         statusRetries++;
         final int waitMs = _statusRetryDelayMs(label, statusRetries);
         _appendLog(
@@ -2362,12 +2802,16 @@ class _UploaderPageState extends State<UploaderPage> {
           continue;
         } on Exception catch (e) {
           final String errText = e.toString();
-          final bool isRecoverable = _isLikelyTagLostError(e) ||
+          final bool isRecoverable =
+              _isLikelyTagLostError(e) ||
               errText.contains('Call connect() first') ||
               errText.contains('transceive failed');
           if (isRecoverable && transceiveRetries < maxTransceiveRetries) {
             transceiveRetries++;
-            final int waitRetryMs = _tagLostRetryDelayMs(label, transceiveRetries);
+            final int waitRetryMs = _tagLostRetryDelayMs(
+              label,
+              transceiveRetries,
+            );
             _appendLog(
               'APDU <- $label | tag lost/disconnected during 6502 retry (retry $transceiveRetries/$maxTransceiveRetries, wait ${waitRetryMs}ms for tag return).',
               level: _LogLevel.warning,
@@ -2376,7 +2820,10 @@ class _UploaderPageState extends State<UploaderPage> {
             await _configureIsoDepSession(isoDep);
             continue;
           }
-          _appendLog('APDU <- $label | transceive failed (final): $e', level: _LogLevel.error);
+          _appendLog(
+            'APDU <- $label | transceive failed (final): $e',
+            level: _LogLevel.error,
+          );
           rethrow;
         }
       }
@@ -2531,7 +2978,9 @@ class _UploaderPageState extends State<UploaderPage> {
   }
 
   String _hex(Uint8List bytes, {int maxBytes = 0}) {
-    final int limit = maxBytes > 0 ? math.min(bytes.length, maxBytes) : bytes.length;
+    final int limit = maxBytes > 0
+        ? math.min(bytes.length, maxBytes)
+        : bytes.length;
     final String head = bytes
         .take(limit)
         .map((int b) => b.toRadixString(16).padLeft(2, '0').toUpperCase())
@@ -2547,46 +2996,148 @@ class _UploaderPageState extends State<UploaderPage> {
     final Uint8List? packed = _packedFrameBytes;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('EPaper NFC Uploader'),
-      ),
+      appBar: AppBar(title: const Text('LATCH')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: <Widget>[
-              ElevatedButton.icon(
-                onPressed: _busy ? null : _pickImage,
-                icon: const Icon(Icons.photo_library_outlined),
-                label: const Text('Upload Image'),
-              ),
-              ElevatedButton.icon(
-                onPressed: _busy || packed == null ? null : _writeTag,
-                icon: const Icon(Icons.nfc_outlined),
-                label: const Text('Write NFC'),
-              ),
-            ],
+          Text(
+            'EPaper NFC Uploader',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 16),
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final bool stackButtons = constraints.maxWidth < 420;
+
+              Widget buildActionButton({
+                required VoidCallback? onPressed,
+                required IconData icon,
+                required String label,
+              }) {
+                return SizedBox(
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: onPressed,
+                    icon: Icon(icon),
+                    label: Text(label),
+                  ),
+                );
+              }
+
+              if (stackButtons) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    buildActionButton(
+                      onPressed: _busy ? null : _pickImage,
+                      icon: Icons.photo_library_outlined,
+                      label: 'Upload Image',
+                    ),
+                    const SizedBox(height: 10),
+                    buildActionButton(
+                      onPressed: _busy || packed == null ? null : _writeTag,
+                      icon: Icons.nfc_outlined,
+                      label: 'Write NFC',
+                    ),
+                    const SizedBox(height: 10),
+                    buildActionButton(
+                      onPressed: _busy || _originalBytes == null
+                          ? null
+                          : _openPhotoEditor,
+                      icon: Icons.edit_outlined,
+                      label: 'Edit Image',
+                    ),
+                  ],
+                );
+              }
+
+              return Column(
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: buildActionButton(
+                          onPressed: _busy ? null : _pickImage,
+                          icon: Icons.photo_library_outlined,
+                          label: 'Upload Image',
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: buildActionButton(
+                          onPressed: _busy || packed == null ? null : _writeTag,
+                          icon: Icons.nfc_outlined,
+                          label: 'Write NFC',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: buildActionButton(
+                      onPressed: _busy || _originalBytes == null
+                          ? null
+                          : _openPhotoEditor,
+                      icon: Icons.edit_outlined,
+                      label: 'Edit Image',
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 12),
           Text(_status),
           const SizedBox(height: 8),
           const SizedBox(height: 16),
-          if (_previewPngBytes != null)
-            AspectRatio(
-              aspectRatio: _frameWidth / _frameHeight,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: Theme.of(context).colorScheme.outline),
-                ),
-                child: Image.memory(
-                  _previewPngBytes!,
-                  filterQuality: FilterQuality.none,
-                  fit: BoxFit.contain,
-                ),
+          AspectRatio(
+            aspectRatio: _frameWidth / _frameHeight,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xFF101010),
+                border: Border.all(color: Colors.white24),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: _previewPngBytes != null
+                    ? Image.memory(
+                        _previewPngBytes!,
+                        filterQuality: FilterQuality.none,
+                        fit: BoxFit.contain,
+                      )
+                    : Container(
+                        color: Colors.black,
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: const <Widget>[
+                              Icon(
+                                Icons.photo_camera_outlined,
+                                color: Colors.white24,
+                                size: 48,
+                              ),
+                              SizedBox(height: 12),
+                              Text(
+                                'Upload image to preview',
+                                style: TextStyle(color: Colors.white38),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
               ),
             ),
+          ),
           const SizedBox(height: 16),
         ],
       ),
@@ -2604,6 +3155,125 @@ class _PreparedFrame {
   final Uint8List previewPng;
   final Uint8List packed;
   final Uint8List? packedPlane1;
+}
+
+class EpaperPhotoEditorPage extends StatelessWidget {
+  const EpaperPhotoEditorPage({
+    super.key,
+    required this.sourceBytes,
+    required this.targetWidth,
+    required this.targetHeight,
+  });
+
+  final Uint8List sourceBytes;
+  final int targetWidth;
+  final int targetHeight;
+
+  double get _epaperAspectRatio => targetWidth / targetHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    return ProImageEditor.memory(
+      sourceBytes,
+      callbacks: ProImageEditorCallbacks(
+        onImageEditingComplete: (Uint8List bytes) async {
+          if (!context.mounted) {
+            return;
+          }
+          Navigator.of(context).pop(bytes);
+        },
+        onCloseEditor: (_) {
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          }
+        },
+      ),
+      configs: ProImageEditorConfigs(
+        mainEditor: const MainEditorConfigs(
+          tools: <SubEditorMode>[
+            SubEditorMode.paint,
+            SubEditorMode.text,
+            SubEditorMode.cropRotate,
+            SubEditorMode.tune,
+            SubEditorMode.filter,
+            SubEditorMode.emoji,
+            SubEditorMode.sticker,
+          ],
+        ),
+        cropRotateEditor: CropRotateEditorConfigs(
+          tools: const <CropRotateTool>[
+            CropRotateTool.rotate,
+            CropRotateTool.flip,
+            CropRotateTool.aspectRatio,
+            CropRotateTool.reset,
+          ],
+          initAspectRatio: _epaperAspectRatio,
+          aspectRatios: <AspectRatioItem>[
+            AspectRatioItem(
+              text: 'E-paper ${targetWidth}x$targetHeight',
+              value: _epaperAspectRatio,
+            ),
+          ],
+        ),
+        stickerEditor: StickerEditorConfigs(builder: _buildStickerPicker),
+      ),
+    );
+  }
+
+  Widget _buildStickerPicker(
+    void Function(WidgetLayer widget) setLayer,
+    ScrollController scrollController,
+  ) {
+    const List<String> stickers = <String>[
+      '⭐',
+      '✅',
+      '🔥',
+      '⚡',
+      '📌',
+      '💡',
+      '🎯',
+      '📦',
+      '💳',
+      '📷',
+      '🧾',
+      '🚚',
+    ];
+
+    return GridView.builder(
+      controller: scrollController,
+      padding: const EdgeInsets.all(16),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 72,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+      ),
+      itemCount: stickers.length,
+      itemBuilder: (BuildContext context, int index) {
+        final String emoji = stickers[index];
+        return InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            setLayer(
+              WidgetLayer(
+                widget: Center(
+                  child: Text(emoji, style: const TextStyle(fontSize: 34)),
+                ),
+              ),
+            );
+          },
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.white24),
+            ),
+            child: Center(
+              child: Text(emoji, style: const TextStyle(fontSize: 28)),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 img.Image _resizeToCover(
@@ -2703,7 +3373,13 @@ _PreparedFrame _prepareMonochromeFrame(
         }
         final int packedIndex = columnMajor ? (x * h + y) : idx;
         _writePackedBit(packed, packedIndex, black, lsbFirst: lsbFirst);
-        preview.setPixelRgb(x, y, black ? 0 : 255, black ? 0 : 255, black ? 0 : 255);
+        preview.setPixelRgb(
+          x,
+          y,
+          black ? 0 : 255,
+          black ? 0 : 255,
+          black ? 0 : 255,
+        );
       }
     }
   } else {
@@ -2716,7 +3392,13 @@ _PreparedFrame _prepareMonochromeFrame(
         }
         final int packedIndex = columnMajor ? (x * h + y) : idx;
         _writePackedBit(packed, packedIndex, black, lsbFirst: lsbFirst);
-        preview.setPixelRgb(x, y, black ? 0 : 255, black ? 0 : 255, black ? 0 : 255);
+        preview.setPixelRgb(
+          x,
+          y,
+          black ? 0 : 255,
+          black ? 0 : 255,
+          black ? 0 : 255,
+        );
       }
     }
   }
@@ -2745,8 +3427,18 @@ _PreparedFrame _prepareApkColorFrame(
   final List<int> code4 = List<int>.filled(w * h, 0);
   final img.Image preview = img.Image(width: w, height: h);
 
+  bool isBlueUiTone(int r, int g, int b) {
+    final double luma = 0.299 * r + 0.587 * g + 0.114 * b;
+    return b > 90 && b > r + 20 && b > g + 15 && luma > 70;
+  }
+
   int nearestPalette(int r, int g, int b) {
     // 0=white, 1=black, 2=accent
+    if (isBlueUiTone(r, g, b)) {
+      // Panel has no blue channel; render blue UI areas as white instead of black.
+      return 0;
+    }
+
     final double luma = 0.299 * r + 0.587 * g + 0.114 * b;
     if (luma < threshold * 0.65) {
       return 1;
@@ -2769,6 +3461,11 @@ _PreparedFrame _prepareApkColorFrame(
   }
 
   int nearest4Palette(int r, int g, int b) {
+    if (isBlueUiTone(r, g, b)) {
+      // Avoid blue app backgrounds collapsing into black after quantization.
+      return 0;
+    }
+
     if (!photoPreserve) {
       // Strict APK BMPConverterUtil.findNearestColor behavior.
       // Class indices used by this app: 0=white, 1=black, 2=red, 3=yellow.
@@ -2921,7 +3618,11 @@ _PreparedFrame _prepareApkColorFrame(
         for (int x = 0; x < w; x++) {
           final int idx = y * w + x;
           final img.Pixel p = source.getPixel(x, y);
-          final int cls = nearest4Palette(p.r.toInt(), p.g.toInt(), p.b.toInt());
+          final int cls = nearest4Palette(
+            p.r.toInt(),
+            p.g.toInt(),
+            p.b.toInt(),
+          );
           final int outputCode = mapCodeFromClass(cls);
           code4[idx] = outputCode;
           paintPreviewFromOutputCode(x, y, outputCode);
@@ -2937,8 +3638,9 @@ _PreparedFrame _prepareApkColorFrame(
         final int whiteCode = 0;
         final int blackCode = 3;
         final int accentCode = 2;
-        final int colorCode =
-            cls == 1 ? blackCode : (cls == 2 ? accentCode : whiteCode);
+        final int colorCode = cls == 1
+            ? blackCode
+            : (cls == 2 ? accentCode : whiteCode);
 
         plane0Bits[idx] = colorCode > 1 ? 1 : 0;
         plane1Bits[idx] = (colorCode & 0x01);
